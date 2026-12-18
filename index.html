@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#071b24" />
+  <meta name="description" content="AquaSentinel is an explainable water-quality intelligence dashboard for transparent screening, trends, and actionable next steps." />
+  <title>AquaSentinel — Water Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="AquaSentinel home">
+        <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3C15 11 8 18 8 25a12 12 0 0 0 24 0C32 18 25 11 20 3Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13 26c2 3 5 4 8 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+        <span><strong>AQUA<span>SENTINEL</span></strong><small>WATER INTELLIGENCE</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <a class="nav-item active" href="#overview"><span>◫</span> Overview</a>
+        <a class="nav-item" href="#analysis"><span>⌁</span> Sample analysis</a>
+        <a class="nav-item" href="#trends"><span>⌁</span> Trends & history</a>
+        <a class="nav-item" href="#method"><span>◎</span> Methodology</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="offline-card"><span class="pulse-dot"></span><div><b>Local analysis active</b><small>No API key required</small></div></div>
+        <div class="profile"><div class="avatar">AS</div><div><b>Field workspace</b><small>Demo environment</small></div><span class="profile-dots">•••</span></div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <div class="breadcrumb">Workspace <span>/</span> <b>Overview</b></div>
+        <div class="top-actions"><span class="live-label"><i></i> DEMO DATA</span><button class="icon-btn" id="resetBtn" title="Reset demo">↺</button><button class="user-chip">RD <span>⌄</span></button></div>
+      </header>
+
+      <section class="page-heading">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> ENVIRONMENTAL MONITORING / INDIA</div><h1>Water intelligence,<br><em>made actionable.</em></h1><p class="intro">A clearer view of water quality. Explore sample readings, understand deviations, and decide what to verify next.</p></div>
+        <div class="heading-meta"><span class="date-label">FIELD SNAPSHOT</span><strong id="todayLabel">18 DEC 2026</strong><small>Illustrative monitoring workspace</small></div>
+      </section>
+
+      <section class="metrics-grid" aria-label="Workspace summary">
+        <article class="metric-card"><div class="metric-top"><span>MONITORING SITES</span><span class="metric-icon">⌖</span></div><div class="metric-value">03</div><div class="metric-foot"><span class="status-dot teal"></span> Demo locations loaded</div></article>
+        <article class="metric-card"><div class="metric-top"><span>SAMPLES REVIEWED</span><span class="metric-icon">▤</span></div><div class="metric-value" id="sampleCount">24</div><div class="metric-foot"><span class="status-dot teal"></span> Local demonstration records</div></article>
+        <article class="metric-card"><div class="metric-top"><span>NEEDS ATTENTION</span><span class="metric-icon">⌁</span></div><div class="metric-value warning-value" id="attentionCount">01</div><div class="metric-foot"><span class="status-dot amber"></span> Based on displayed sample rules</div></article>
+        <article class="metric-card accent-card"><div class="metric-top"><span>ANALYSIS ENGINE</span><span class="metric-icon">✳</span></div><div class="metric-value engine-value">READY</div><div class="metric-foot"><span class="status-dot teal"></span> Explainable · deterministic · local</div></article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel sample-panel" id="analysis">
+          <div class="panel-heading"><div><div class="section-kicker">01 / SAMPLE INSPECTOR</div><h2>Analyze a water sample</h2><p>Choose a demonstration site or enter your own measurements.</p></div><span class="panel-tag">LIVE CALCULATION</span></div>
+          <div class="sample-toolbar"><label for="siteSelect">SAMPLE LOCATION</label><select id="siteSelect"><option value="river">Yamuna · Demo station</option><option value="lake">Community lake · Demo station</option><option value="well">Groundwater well · Demo station</option><option value="custom">Custom sample</option></select><button class="text-btn" id="loadBtn">Load sample ↗</button></div>
+          <div class="form-grid">
+            <label class="field"><span>pH <small>unitless</small></span><input id="ph" type="number" min="0" max="14" step="0.1" value="7.4"></label>
+            <label class="field"><span>Turbidity <small>NTU</small></span><input id="turbidity" type="number" min="0" step="0.1" value="2.8"></label>
+            <label class="field"><span>Total dissolved solids <small>mg/L</small></span><input id="tds" type="number" min="0" step="1" value="420"></label>
+            <label class="field"><span>Nitrate <small>mg/L</small></span><input id="nitrate" type="number" min="0" step="0.1" value="18"></label>
+            <label class="field"><span>Fluoride <small>mg/L</small></span><input id="fluoride" type="number" min="0" step="0.01" value="0.7"></label>
+            <label class="field"><span>Chloride <small>mg/L</small></span><input id="chloride" type="number" min="0" step="1" value="180"></label>
+          </div>
+          <div class="input-note"><span>ⓘ</span> Enter laboratory or calibrated-instrument readings. Demo values are synthetic and are not field measurements.</div>
+          <div class="panel-actions"><button class="primary-btn" id="analyzeBtn"><span>✳</span> Analyze sample</button><button class="secondary-btn" id="clearBtn">Clear inputs</button></div>
+          <div class="analysis-result" id="analysisResult" aria-live="polite">
+            <div class="result-top"><div><div class="section-kicker">SCREENING RESULT</div><h3 id="resultTitle">Review recommended</h3></div><span class="result-badge review" id="resultBadge">ATTENTION</span></div>
+            <p id="resultSummary">Turbidity is above the selected acceptable reference value. Review the source and confirm with a qualified laboratory.</p>
+            <div class="result-stats"><div><small>PARAMETERS FLAGGED</small><b id="flaggedCount">1 of 6</b></div><div><small>SCREENING INDEX</small><b id="riskIndex">76 <small>/ 100</small></b></div><div><small>CONFIDENCE</small><b>Rule-based</b></div></div>
+            <div class="findings" id="findings"></div>
+            <div class="disclaimer">This is a preliminary screening aid, not a drinking-water safety certificate. It does not test microbes, pesticides, heavy metals, or every required parameter. Do not use it to decide that water is safe to drink.</div>
+          </div>
+        </article>
+
+        <article class="panel right-panel">
+          <div class="panel-heading compact"><div><div class="section-kicker">02 / WATER PROFILE</div><h2>Parameter overview</h2><p>Measured value against the selected reference.</p></div></div>
+          <div class="profile-chart" id="profileChart"></div>
+          <div class="chart-legend"><span><i class="legend-measured"></i> Measured</span><span><i class="legend-limit"></i> Acceptable reference</span></div>
+          <div class="reference-note"><b>Reference framework</b><p>Indicative BIS IS 10500:2012 acceptable limits for selected parameters. Permissible limits and context are shown in the methodology.</p><a href="#method">View methodology →</a></div>
+        </article>
+      </section>
+
+      <section class="lower-grid" id="trends">
+        <article class="panel trend-panel"><div class="panel-heading"><div><div class="section-kicker">03 / SAMPLE HISTORY</div><h2>Readings over time</h2><p>Synthetic demonstration series · turbidity (NTU)</p></div><span class="panel-tag">LAST 6 SAMPLES</span></div><div class="trend-chart" id="trendChart" role="img" aria-label="Illustrative turbidity trend chart"></div><div class="trend-footer"><span><i class="status-dot teal"></i> Demo series only</span><span>Not connected to a live sensor</span></div></article>
+        <article class="panel next-panel"><div class="panel-heading"><div><div class="section-kicker">04 / NEXT BEST ACTION</div><h2>What to do next</h2><p>Practical steps based on the current screening.</p></div></div><div class="action-list" id="actionList"><div class="action-item"><span class="action-number">01</span><div><b>Verify the turbidity reading</b><p>Repeat the measurement with a calibrated instrument and inspect the sample handling process.</p></div></div><div class="action-item"><span class="action-number">02</span><div><b>Arrange a complete laboratory test</b><p>Include microbiological and chemical parameters not measured by this prototype.</p></div></div><div class="action-item"><span class="action-number">03</span><div><b>Record source conditions</b><p>Note recent rainfall, nearby discharge, and any visible change in the water body.</p></div></div></div><button class="secondary-btn full-btn" id="reportBtn">↓ Export screening report</button></article>
+      </section>
+
+      <section class="method-strip" id="method"><div class="method-icon">◎</div><div><b>Transparent by design</b><p>Every flag is linked to a visible reference range. No hidden model score and no claim of potability.</p></div><a href="https://www.bis.gov.in/" target="_blank" rel="noreferrer">BIS standards ↗</a></section>
+      <footer><span>© 2026 AQUASENTINEL AI</span><span>BUILT FOR WATER-AWARE COMMUNITIES <b>·</b> PROTOTYPE V1.0</span></footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
