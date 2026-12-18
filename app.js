@@ -166,30 +166,58 @@ function parseCsv(text){
   if(rows.length<2)throw new Error("CSV has no data rows.");
   return {headers:rows[0].map(h=>h.replace(/^\\uFEFF/,"").trim()),records:rows.slice(1)};
 }
+function parseObservationDate(value){
+  const text=String(value||"").trim();
+  const native=new Date(text);
+  if(Number.isFinite(native.getTime()))return native;
+  const match=text.match(/^(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})$/);
+  if(match)return new Date(Number(match[3]),Number(match[2])-1,Number(match[1]));
+  return new Date(NaN);
+}
 function headerIndex(headers,patterns){
   const normalized=headers.map(h=>h.toLowerCase().replace(/[^a-z0-9]/g,""));
   for(const p of patterns){const idx=normalized.findIndex(h=>h===p||h.includes(p));if(idx>=0)return idx;}
   return -1;
 }
-function loadCpcbCsv(file){
-  const reader=new FileReader();
-  reader.onload=()=>{
+function loadCpcbText(csvText,fileName){
     try{
-      const parsed=parseCsv(String(reader.result));cpcbHeaders=parsed.headers;
+      const parsed=parseCsv(String(csvText));cpcbHeaders=parsed.headers;
       const stationIdx=headerIndex(cpcbHeaders,["station"]);
       const dateIdx=headerIndex(cpcbHeaders,["dataacquisitiontime","sampledate","date"]);
       if(stationIdx<0||dateIdx<0)throw new Error("Required Station and Data Acquisition Time/date columns were not found.");
-      cpcbRows=parsed.records.map(cells=>({cells,station:(cells[stationIdx]||"").trim(),date:new Date(cells[dateIdx]),rawDate:cells[dateIdx]})).filter(r=>r.station&&Number.isFinite(r.date.getTime()));
+      cpcbRows=parsed.records.map(cells=>({cells,station:(cells[stationIdx]||"").trim(),date:parseObservationDate(cells[dateIdx]),rawDate:cells[dateIdx]})).filter(r=>r.station&&Number.isFinite(r.date.getTime()));
       if(!cpcbRows.length)throw new Error("No rows with a valid station and date were found.");
       const stations=[...new Set(cpcbRows.map(r=>r.station))].sort();
       $("stationSelect").innerHTML=stations.map(s=>'<option value="'+escapeHtml(s)+'">'+escapeHtml(s)+'</option>').join("");
       $("stationSelect").disabled=false;$("runAnomalyBtn").disabled=false;
-      $("importStatus").textContent=cpcbRows.length+" dated records · "+stations.length+" stations loaded from "+file.name;
+      $("importStatus").textContent=cpcbRows.length+" dated records · "+stations.length+" stations loaded from "+fileName;
       $("stationResult").innerHTML='<div class="empty-intelligence"><b>Dataset loaded successfully</b><p>Select a parameter and station, then run the historical comparison. The app uses only the rows in your uploaded file.</p></div>';
     }catch(err){$("importStatus").textContent="Could not read dataset: "+err.message;cpcbRows=[];$("stationSelect").disabled=true;$("runAnomalyBtn").disabled=true;}
-  };
+}
+function loadCpcbCsv(file){
+  const reader=new FileReader();
+  reader.onload=()=>loadCpcbText(String(reader.result),file.name);
   reader.onerror=()=>{$("importStatus").textContent="Could not read this file."};
   reader.readAsText(file);
+}
+async function fetchOfficialCpcb(){
+  const button=$("fetchCpcbBtn");
+  button.disabled=true;button.textContent="Fetching official data…";
+  $("importStatus").textContent="Connecting to NWDP/CPCB…";
+  try{
+    const response=await fetch("/api/cpcb?state=UP",{headers:{"Accept":"text/csv"}});
+    if(!response.ok){
+      let detail="HTTP "+response.status;
+      try{const body=await response.json();detail=body.details||body.error||detail;}catch{}
+      throw new Error(detail);
+    }
+    const csv=await response.text();
+    loadCpcbText(csv,"NWDP CPCB Uttar Pradesh · 2021–2025");
+  }catch(error){
+    $("importStatus").textContent="Direct fetch failed: "+error.message+" · You can still import a downloaded CSV.";
+  }finally{
+    button.disabled=false;button.textContent="↻ Fetch official CPCB data";
+  }
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function median(values){const s=[...values].sort((a,b)=>a-b),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
@@ -211,6 +239,7 @@ function runStationAnalysis(){
   $("stationResult").innerHTML='<div class="anomaly-summary"><div><div class="section-kicker">LATEST OBSERVATION · '+escapeHtml(dateLabel(latest.date))+'</div><h3>'+(anomaly?"Unusual change detected":"No strong anomaly detected")+'</h3><p>'+escapeHtml(station)+' · '+escapeHtml(parameter)+'</p></div><span class="anomaly-pill '+(anomaly?"alert":"stable")+'">'+(anomaly?"ANOMALY FLAG":"WITHIN BASELINE")+'</span></div><div class="anomaly-metrics"><div><small>LATEST VALUE</small><b>'+number(latest.value)+' <small>'+escapeHtml(unit)+'</small></b></div><div><small>HISTORICAL MEDIAN</small><b>'+number(med)+' <small>'+escapeHtml(unit)+'</small></b></div><div><small>CHANGE VS BASELINE</small><b>'+(pct===null?"—":(pct>0?"+":"")+number(pct)+"%")+'</b></div><div><small>OBSERVATIONS</small><b>'+series.length+'</b></div></div><div class="station-chart"><svg viewBox="0 0 600 140" role="img" aria-label="Recent station observations"><line x1="25" y1="116" x2="575" y2="116" stroke="#e6eeec"/><line x1="25" y1="'+(116-(med-min)/range*90)+'" x2="575" y2="'+(116-(med-min)/range*90)+'" stroke="#d59a4b" stroke-dasharray="5 4"/><polyline points="'+pts+'" fill="none" stroke="#279d89" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="evidence-card"><b>Why this result?</b><p>The latest reading is '+number(Math.abs(delta))+' '+escapeHtml(unit)+' '+direction+' than the historical median. The anomaly threshold is the greater of 3 × robust spread (MAD-based) or 25% of the historical median. Baseline uses '+history.length+' earlier observations.</p><p><b>Next investigation:</b> verify the latest sample and units, inspect collection conditions, then arrange a repeat measurement and confirmatory laboratory test. Do not infer a pollution source from this statistical flag alone.</p></div><div class="station-footnote">Source file: '+escapeHtml($("cpcbFile").files[0]?.name||"uploaded CSV")+' · Dates and values parsed locally in this browser. No upload to a server.</div>';
 }
 $("cpcbFile").addEventListener("change",e=>{if(e.target.files?.[0])loadCpcbCsv(e.target.files[0]);});
+$("fetchCpcbBtn").addEventListener("click",fetchOfficialCpcb);
 $("runAnomalyBtn").addEventListener("click",runStationAnalysis);
 $("stationParameter").addEventListener("change",()=>{if(cpcbRows.length)runStationAnalysis();});
 $("stationSelect").addEventListener("change",()=>{if(cpcbRows.length)runStationAnalysis();});
