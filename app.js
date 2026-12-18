@@ -113,3 +113,69 @@ $("reportBtn").addEventListener("click",exportReport);
 $("resetBtn").addEventListener("click",()=>{$("siteSelect").value="river";reviewCount=24;$("sampleCount").textContent=reviewCount;loadSample("river");});
 $("todayLabel").textContent=new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric"}).format(new Date()).toUpperCase();
 loadSample("river");
+/* CPCB/NWDP CSV station intelligence — client-side, transparent historical screening. */
+let cpcbRows=[];
+let cpcbHeaders=[];
+let cpcbGroups={};
+function parseCsv(text){
+  const rows=[];let row=[],cell="",quoted=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i],next=text[i+1];
+    if(ch==='"'&&quoted&&next==='"'){cell+='"';i++;}
+    else if(ch==='"') quoted=!quoted;
+    else if(ch===','&&!quoted){row.push(cell.trim());cell="";}
+    else if((ch==="\\n"||ch==="\\r")&&!quoted){if(ch==="\\r"&&next==="\\n")i++;row.push(cell.trim());if(row.some(v=>v!==""))rows.push(row);row=[];cell="";}
+    else cell+=ch;
+  }
+  row.push(cell.trim());if(row.some(v=>v!==""))rows.push(row);
+  if(rows.length<2)throw new Error("CSV has no data rows.");
+  return {headers:rows[0].map(h=>h.replace(/^\\uFEFF/,"").trim()),records:rows.slice(1)};
+}
+function headerIndex(headers,patterns){
+  const normalized=headers.map(h=>h.toLowerCase().replace(/[^a-z0-9]/g,""));
+  for(const p of patterns){const idx=normalized.findIndex(h=>h===p||h.includes(p));if(idx>=0)return idx;}
+  return -1;
+}
+function loadCpcbCsv(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const parsed=parseCsv(String(reader.result));cpcbHeaders=parsed.headers;
+      const stationIdx=headerIndex(cpcbHeaders,["station"]);
+      const dateIdx=headerIndex(cpcbHeaders,["dataacquisitiontime","sampledate","date"]);
+      if(stationIdx<0||dateIdx<0)throw new Error("Required Station and Data Acquisition Time/date columns were not found.");
+      cpcbRows=parsed.records.map(cells=>({cells,station:(cells[stationIdx]||"").trim(),date:new Date(cells[dateIdx]),rawDate:cells[dateIdx]})).filter(r=>r.station&&Number.isFinite(r.date.getTime()));
+      if(!cpcbRows.length)throw new Error("No rows with a valid station and date were found.");
+      const stations=[...new Set(cpcbRows.map(r=>r.station))].sort();
+      $("stationSelect").innerHTML=stations.map(s=>'<option value="'+escapeHtml(s)+'">'+escapeHtml(s)+'</option>').join("");
+      $("stationSelect").disabled=false;$("runAnomalyBtn").disabled=false;
+      $("importStatus").textContent=cpcbRows.length+" dated records · "+stations.length+" stations loaded from "+file.name;
+      $("stationResult").innerHTML='<div class="empty-intelligence"><b>Dataset loaded successfully</b><p>Select a parameter and station, then run the historical comparison. The app uses only the rows in your uploaded file.</p></div>';
+    }catch(err){$("importStatus").textContent="Could not read dataset: "+err.message;cpcbRows=[];$("stationSelect").disabled=true;$("runAnomalyBtn").disabled=true;}
+  };
+  reader.onerror=()=>{$("importStatus").textContent="Could not read this file."};
+  reader.readAsText(file);
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function median(values){const s=[...values].sort((a,b)=>a-b),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function runStationAnalysis(){
+  const parameter=$("stationParameter").value,station=$("stationSelect").value;
+  const col=headerIndex(cpcbHeaders,[parameter.toLowerCase().replace(/[^a-z0-9]/g,"")]);
+  if(col<0){$("stationResult").innerHTML='<div class="empty-intelligence"><b>Parameter column not found</b><p>This CSV does not contain the selected column. Choose a parameter that exists in the imported file.</p></div>';return;}
+  const series=cpcbRows.filter(r=>r.station===station).map(r=>({date:r.date,value:Number(String(r.cells[col]||"").replace(/,/g,""))})).filter(r=>Number.isFinite(r.value)).sort((a,b)=>a.date-b.date);
+  if(series.length<7){$("stationResult").innerHTML='<div class="empty-intelligence"><b>Not enough history</b><p>Found '+series.length+' valid observations. At least 7 are required: 6 for baseline and 1 latest observation.</p></div>';return;}
+  const history=series.slice(0,-1),latest=series[series.length-1],base=history.map(x=>x.value),med=median(base),mad=median(base.map(v=>Math.abs(v-med)));
+  const robustSigma=1.4826*mad,threshold=Math.max(3*robustSigma,Math.abs(med)*.25,0.000001),delta=latest.value-med;
+  const anomaly=Math.abs(delta)>threshold;
+  const pct=Math.abs(med)>0?delta/Math.abs(med)*100:null;
+  const direction=delta>0?"higher":"lower";
+  const unit=parameter.match(/\((.*?)\)/)?.[1]||"unit not specified";
+  const chartData=series.slice(-12),min=Math.min(...chartData.map(x=>x.value)),max=Math.max(...chartData.map(x=>x.value)),range=Math.max(max-min,Math.abs(max)*.08,0.000001);
+  const pts=chartData.map((x,i)=>{const px=25+i*550/(chartData.length-1),py=116-(x.value-min)/range*90;return px+","+py;}).join(" ");
+  const dateLabel=d=>d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});
+  $("stationResult").innerHTML='<div class="anomaly-summary"><div><div class="section-kicker">LATEST OBSERVATION · '+escapeHtml(dateLabel(latest.date))+'</div><h3>'+(anomaly?"Unusual change detected":"No strong anomaly detected")+'</h3><p>'+escapeHtml(station)+' · '+escapeHtml(parameter)+'</p></div><span class="anomaly-pill '+(anomaly?"alert":"stable")+'">'+(anomaly?"ANOMALY FLAG":"WITHIN BASELINE")+'</span></div><div class="anomaly-metrics"><div><small>LATEST VALUE</small><b>'+number(latest.value)+' <small>'+escapeHtml(unit)+'</small></b></div><div><small>HISTORICAL MEDIAN</small><b>'+number(med)+' <small>'+escapeHtml(unit)+'</small></b></div><div><small>CHANGE VS BASELINE</small><b>'+(pct===null?"—":(pct>0?"+":"")+number(pct)+"%")+'</b></div><div><small>OBSERVATIONS</small><b>'+series.length+'</b></div></div><div class="station-chart"><svg viewBox="0 0 600 140" role="img" aria-label="Recent station observations"><line x1="25" y1="116" x2="575" y2="116" stroke="#e6eeec"/><line x1="25" y1="'+(116-(med-min)/range*90)+'" x2="575" y2="'+(116-(med-min)/range*90)+'" stroke="#d59a4b" stroke-dasharray="5 4"/><polyline points="'+pts+'" fill="none" stroke="#279d89" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="evidence-card"><b>Why this result?</b><p>The latest reading is '+number(Math.abs(delta))+' '+escapeHtml(unit)+' '+direction+' than the historical median. The anomaly threshold is the greater of 3 × robust spread (MAD-based) or 25% of the historical median. Baseline uses '+history.length+' earlier observations.</p><p><b>Next investigation:</b> verify the latest sample and units, inspect collection conditions, then arrange a repeat measurement and confirmatory laboratory test. Do not infer a pollution source from this statistical flag alone.</p></div><div class="station-footnote">Source file: '+escapeHtml($("cpcbFile").files[0]?.name||"uploaded CSV")+' · Dates and values parsed locally in this browser. No upload to a server.</div>';
+}
+$("cpcbFile").addEventListener("change",e=>{if(e.target.files?.[0])loadCpcbCsv(e.target.files[0]);});
+$("runAnomalyBtn").addEventListener("click",runStationAnalysis);
+$("stationParameter").addEventListener("change",()=>{if(cpcbRows.length)runStationAnalysis();});
+$("stationSelect").addEventListener("change",()=>{if(cpcbRows.length)runStationAnalysis();});
