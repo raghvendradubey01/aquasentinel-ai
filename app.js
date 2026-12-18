@@ -93,6 +93,8 @@ function analyze(){
 function loadSample(key){
   if(key==="custom"){
     currentSample="custom";
+    $("loadBtn").disabled=false;
+    $("loadBtn").textContent="Load sample ↗";
     Object.keys(LIMITS).forEach(k=>$(k).value="");
     latestAnalysis=null;
     $("resultTitle").textContent="Enter sample readings";
@@ -114,9 +116,9 @@ function loadSample(key){
   renderTrend(sample.history);
   analyze();
   const loadButton=$("loadBtn");
-  loadButton.textContent="Loaded ✓";
+  loadButton.textContent="Sample loaded ✓";
+  loadButton.disabled=true;
   loadButton.setAttribute("aria-live","polite");
-  window.setTimeout(()=>{loadButton.textContent="Load sample ↗";},1400);
 }
 function exportReport(){
   if(!latestAnalysis){alert("Analyze a sample before exporting a report.");return;}
@@ -127,7 +129,13 @@ function exportReport(){
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="aquasentinel-screening-report.csv";a.click();URL.revokeObjectURL(url);
 }
-$("siteSelect").addEventListener("change",e=>{if(e.target.value==="custom"){loadSample("custom");return;}loadSample(e.target.value);});
+$("siteSelect").addEventListener("change",e=>{
+  const loadButton=$("loadBtn");
+  loadButton.disabled=false;
+  loadButton.textContent="Load sample ↗";
+  if(e.target.value==="custom"){loadSample("custom");return;}
+  loadSample(e.target.value);
+});
 $("loadBtn").addEventListener("click",event=>{
   event.preventDefault();
   const selected=$("siteSelect").value;
