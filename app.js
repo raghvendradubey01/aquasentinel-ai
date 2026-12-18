@@ -91,10 +91,32 @@ function analyze(){
   latestAnalysis=evaluate(values);renderResult(values,latestAnalysis);reviewCount++;$("sampleCount").textContent=reviewCount;
 }
 function loadSample(key){
+  if(key==="custom"){
+    currentSample="custom";
+    Object.keys(LIMITS).forEach(k=>$(k).value="");
+    latestAnalysis=null;
+    $("resultTitle").textContent="Enter sample readings";
+    $("resultBadge").textContent="CUSTOM INPUT";
+    $("resultBadge").className="result-badge";
+    $("resultSummary").textContent="Custom sample selected. Enter all six measurements, then choose Analyze sample.";
+    $("flaggedCount").textContent="—";
+    $("riskIndex").innerHTML="—";
+    $("findings").innerHTML="";
+    $("profileChart").innerHTML="";
+    $("actionList").innerHTML='<div class="action-item"><span class="action-number">01</span><div><b>Enter and verify measurements</b><p>Use calibrated equipment or a qualified laboratory.</p></div></div>';
+    return;
+  }
+  const sample=SAMPLES[key];
+  if(!sample){console.warn("Unknown demo sample:",key);return;}
   currentSample=key;
-  if(key==="custom"){Object.keys(LIMITS).forEach(k=>$(k).value="");$("resultTitle").textContent="Enter sample readings";$("resultSummary").textContent="Add measured values and run the screening engine.";return;}
-  const sample=SAMPLES[key];Object.entries(sample.values).forEach(([k,v])=>$(k).value=v);
-  renderTrend(sample.history);analyze();
+  $("siteSelect").value=key;
+  Object.entries(sample.values).forEach(([k,v])=>{$(k).value=String(v);});
+  renderTrend(sample.history);
+  analyze();
+  const loadButton=$("loadBtn");
+  loadButton.textContent="Loaded ✓";
+  loadButton.setAttribute("aria-live","polite");
+  window.setTimeout(()=>{loadButton.textContent="Load sample ↗";},1400);
 }
 function exportReport(){
   if(!latestAnalysis){alert("Analyze a sample before exporting a report.");return;}
@@ -106,7 +128,12 @@ function exportReport(){
   a.href=url;a.download="aquasentinel-screening-report.csv";a.click();URL.revokeObjectURL(url);
 }
 $("siteSelect").addEventListener("change",e=>{if(e.target.value==="custom"){loadSample("custom");return;}loadSample(e.target.value);});
-$("loadBtn").addEventListener("click",()=>loadSample($("siteSelect").value));
+$("loadBtn").addEventListener("click",event=>{
+  event.preventDefault();
+  const selected=$("siteSelect").value;
+  if(selected==="custom"){loadSample("custom");return;}
+  loadSample(selected);
+});
 $("analyzeBtn").addEventListener("click",analyze);
 $("clearBtn").addEventListener("click",()=>Object.keys(LIMITS).forEach(k=>$(k).value=""));
 $("reportBtn").addEventListener("click",exportReport);
