@@ -168,11 +168,16 @@ function parseCsv(text){
 }
 function parseObservationDate(value){
   const text=String(value||"").trim();
+  // CPCB/NWDP exports dates as DD-MM-YYYY HH:mm (not US MM-DD-YYYY).
+  const match=text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if(match){
+    const day=Number(match[1]),month=Number(match[2]),year=Number(match[3]);
+    const date=new Date(year,month-1,day,Number(match[4]||0),Number(match[5]||0),Number(match[6]||0));
+    if(date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day)return date;
+    return new Date(NaN);
+  }
   const native=new Date(text);
-  if(Number.isFinite(native.getTime()))return native;
-  const match=text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-  if(match)return new Date(Number(match[3]),Number(match[2])-1,Number(match[1]));
-  return new Date(NaN);
+  return Number.isFinite(native.getTime())?native:new Date(NaN);
 }
 function headerIndex(headers,patterns){
   const normalized=headers.map(h=>h.toLowerCase().replace(/[^a-z0-9]/g,""));
