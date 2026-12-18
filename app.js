@@ -16,7 +16,7 @@ let currentSample = "river";
 let latestAnalysis = null;
 let reviewCount = 24;
 const number = value => Number(value).toLocaleString("en-IN",{maximumFractionDigits:2});
-function readValues(){return Object.fromEntries(Object.keys(LIMITS).map(k=>[k,Number($(k).value)]));}
+function readValues(){return Object.fromEntries(Object.keys(LIMITS).map(k=>[k,$(k).value.trim()===""?NaN:Number($(k).value)]));}
 function validate(values){
   const errors=[];
   for(const [key,value] of Object.entries(values)){
