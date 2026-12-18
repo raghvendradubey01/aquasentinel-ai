@@ -12,6 +12,14 @@ A no-API-key prototype for inspecting selected water-quality measurements, compa
 - Suggested verification steps and CSV export.
 - Responsive browser-only app; no account, backend, or API key.
 
+## CPCB/NWDP station anomaly analysis
+- Open the official [CPCB chemical monitoring dataset on the National Water Data Portal](https://nwdp.nwic.gov.in/en/dataset/surface-water-quality-manual-chemical-parameters-cpcb).
+- Download a CSV resource and use **Choose CPCB CSV file** in the Station Intelligence section.
+- Select a parameter and station. The browser parses the CSV locally; the file is not uploaded to a server.
+- The latest observation is compared with the median of earlier observations. A robust deviation threshold uses 3 × 1.4826 × median absolute deviation (MAD), or 25% of the baseline median, whichever is larger.
+- At least 6 historical observations plus 1 latest observation are required. This is a statistical anomaly screen, not an AI/ML prediction, safety determination, or causal pollution diagnosis.
+- Dataset availability, date coverage, units, missing values, and sampling frequency vary by resource. The app does not fetch live data automatically.
+
 ## Run locally
 Open `index.html` directly, or run:
 ```bash
