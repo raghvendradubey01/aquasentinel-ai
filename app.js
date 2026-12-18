@@ -159,18 +159,18 @@ function parseCsv(text){
     if(ch==='"'&&quoted&&next==='"'){cell+='"';i++;}
     else if(ch==='"') quoted=!quoted;
     else if(ch===','&&!quoted){row.push(cell.trim());cell="";}
-    else if((ch==="\\n"||ch==="\\r")&&!quoted){if(ch==="\\r"&&next==="\\n")i++;row.push(cell.trim());if(row.some(v=>v!==""))rows.push(row);row=[];cell="";}
+    else if((ch==="\n"||ch==="\r")&&!quoted){if(ch==="\r"&&next==="\n")i++;row.push(cell.trim());if(row.some(v=>v!==""))rows.push(row);row=[];cell="";}
     else cell+=ch;
   }
   row.push(cell.trim());if(row.some(v=>v!==""))rows.push(row);
   if(rows.length<2)throw new Error("CSV has no data rows.");
-  return {headers:rows[0].map(h=>h.replace(/^\\uFEFF/,"").trim()),records:rows.slice(1)};
+  return {headers:rows[0].map(h=>h.replace(/^\uFEFF/,"").trim()),records:rows.slice(1)};
 }
 function parseObservationDate(value){
   const text=String(value||"").trim();
   const native=new Date(text);
   if(Number.isFinite(native.getTime()))return native;
-  const match=text.match(/^(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})$/);
+  const match=text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
   if(match)return new Date(Number(match[3]),Number(match[2])-1,Number(match[1]));
   return new Date(NaN);
 }
